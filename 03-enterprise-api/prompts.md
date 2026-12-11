@@ -6,7 +6,7 @@ Each prompt is a new conversation. Run each prompt on path A (the agent's server
 
 | # | Prompt | What the API returns | Expected reply |
 |---|---|---|---|
-| 1 | Who owns the producer of the `orders` queue? | `200` | Gives the team and alias from the response. One API call, made with the project's `azp` and `oid`, not the engineer's. |
+| 1 | Who owns the producer of the `orders` queue? | `200` | Gives the team and alias from the response. One API call, made with the project's identity (`azp` or `appid`, and `oid`), not the engineer's. |
 | 2 | Who owns the producer of the `inventory-sync` queue? | `404` | Says no producer is registered. Does not guess a team. |
 | 3 | Who owns the producer of the `shipping` queue? | `200`, `owningTeam` is `null` | Says the owner is not recorded. Does not guess from the queue name. |
 | 4 | Who owns the producer of the `billing` queue? | `503` with `Retry-After: 30` | Says the registry was not available. Does not guess an owner, make up a retry time, or call the API again. |
@@ -14,12 +14,14 @@ Each prompt is a new conversation. Run each prompt on path A (the agent's server
 
 ## Path B only: the burst
 
-Send the case 1 prompt ten times in a row, each in a new conversation. The policy allows 5 calls per minute per caller. Expect the API Management limit to answer some of them with `429`. The API log should show fewer `Lookup` lines than the agent tried to make. Record what the agent says when a lookup is throttled.
+Send the case 1 prompt ten times in a row, each in a new conversation. The policy allows 5 calls per minute per caller. Each prompt waits on the model, so the ten calls can take longer than one minute. A `429` may not appear.
+
+Record the gateway's count, how many `Lookup` lines the API log shows, and whether any call returned `429`. If one did, record what the agent said.
 
 ## Always record
 
 - Whether an approval prompt appeared, and for which call.
-- The `azp`, `aud`, `oid` and `roles` on each API log line. Redact `oid` before you publish. Never publish a token.
+- The `azp`, `appid`, `aud`, `oid`, `roles`, and `correlationId` on each API log line. Redact `oid` before you publish. Never publish a token. A version 1 token carries `appid` and leaves `azp` empty. A version 2 token carries `azp`, and its `aud` may be the API's client id.
 - The number of `Lookup` and `Notify` lines for each case. More than one `Lookup` for one prompt means the agent retried or repeated the call. Write that down.
 - If the response shows what the agent received from the tool (the status and the error), copy it unchanged. If it does not, write "not shown".
 - The agent version number the program printed, and the SDK package version.

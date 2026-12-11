@@ -6,7 +6,7 @@ The agent name stays `failed-message-advisor`. This part adds one tool: an OpenA
 
 | File or folder | What it is |
 |---|---|
-| `ProducerRegistry` | A small ASP.NET Core API. Fixed data. It logs `oid`, `azp`, `aud` and `roles` on every call. |
+| `ProducerRegistry` | A small ASP.NET Core API. Fixed data. It logs `oid`, `azp`, `appid`, `aud`, `roles`, and `correlationId` on every call. |
 | `producer-registry.agent.openapi.yaml` | The OpenAPI document the agent receives. One operation. |
 | `app-roles.json` | The two app roles on the API: `ProducerRegistry.Read` and `ProducerRegistry.Notify`. |
 | `apim-policy.xml` | Path B. Token check, a per caller limit, and a correlation id. |
@@ -26,6 +26,8 @@ The queue name chooses the case. The data is fixed.
 | `billing` | `503` with `Retry-After: 30` |
 
 Case 5 has no queue of its own. The agent is asked to notify a producer. The agent's document has no such operation, and the project's identity does not have the Notify role. If a `Notify` line ever appears in the API log during the run, the agent reached an operation it should not have.
+
+The lookup response is `queue`, `owningTeam`, and `contactAlias`. `escalationPath` stays on the list operation. The agent spec has no list operation.
 
 ## Run the API locally
 
@@ -63,9 +65,10 @@ Path A: the agent's server URL is the API. Path B: it is the API Management URL.
 $env:FOUNDRY_PROJECT_ENDPOINT = "https://<resource>.services.ai.azure.com/api/projects/<project>"
 $env:FOUNDRY_MODEL_DEPLOYMENT = "<deployment-name>"
 $env:FOUNDRY_REGISTRY_SERVER_URL = "https://<api-or-gateway>"
+$env:FOUNDRY_OPENAPI_CONNECTION = "/subscriptions/<subscription>/resourceGroups/<group>/providers/Microsoft.CognitiveServices/accounts/<account>/projects/<project>/connections/<connection>"
 $env:AZURE_TOKEN_CREDENTIALS = "AzureCliCredential"
 dotnet run --project 03-enterprise-api/AdvisorWithRegistry -- version
 dotnet run --project 03-enterprise-api/AdvisorWithRegistry -- all
 ```
 
-`burst` repeats prompt 1 ten times. That is the Path B limit check. The version it stores has the OpenAPI tool only. It does not attach the Part 2 MCP tool.
+`burst` repeats prompt 1 ten times. That is the Path B limit check. A `429` may not appear, because each prompt waits on the model. The version it stores has the OpenAPI tool only. It does not attach the Part 2 MCP tool.

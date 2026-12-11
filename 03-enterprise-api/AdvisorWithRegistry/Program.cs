@@ -14,7 +14,6 @@ using YamlDotNet.Serialization;
 
 const string AgentName = "failed-message-advisor";
 const string ToolName = "producer_registry";
-const string DefaultAudience = "api://producer-registry";
 
 const string Instructions = """
     You advise an integration engineer about one failed message.
@@ -52,8 +51,13 @@ if (!Uri.TryCreate(serverUrlText, UriKind.Absolute, out Uri? serverUrl) || serve
     return 1;
 }
 
-string? configuredAudience = configuration["FOUNDRY_OPENAPI_AUDIENCE"];
-string audience = string.IsNullOrWhiteSpace(configuredAudience) ? DefaultAudience : configuredAudience.Trim();
+string connectionId = Required(configuration, "FOUNDRY_OPENAPI_CONNECTION");
+if (!connectionId.Contains("/connections/", StringComparison.Ordinal))
+{
+    Console.Error.WriteLine("FOUNDRY_OPENAPI_CONNECTION must be the full resource id. A connection name is not enough.");
+    return 1;
+}
+
 JsonObject specification = LoadSpecification(serverUrlText);
 string operationId = specification["paths"]?["/producers/{queue}"]?["get"]?["operationId"]?.GetValue<string>()
     ?? "";
@@ -66,7 +70,7 @@ if (!string.Equals(operationId, "getProducerForQueue", StringComparison.Ordinal)
 var tool = new OpenAPITool(new OpenApiFunctionDefinition(
     ToolName,
     BinaryData.FromString(specification.ToJsonString()),
-    new OpenAPIManagedAuthenticationDetails(new OpenAPIManagedSecurityScheme(audience)))
+    new OpenApiProjectConnectionAuthenticationDetails(new OpenApiProjectConnectionSecurityScheme(connectionId)))
 {
     Description = "Looks up the team that owns the producer of a Service Bus queue.",
 });
@@ -74,8 +78,8 @@ var tool = new OpenAPITool(new OpenApiFunctionDefinition(
 JsonNode? toolJson = JsonNode.Parse(ModelReaderWriter.Write(tool).ToString());
 Console.WriteLine($"""
     Tool: {ToolName}
-    Auth: managed_identity
-    Audience: {audience}
+    Auth: project_connection
+    Connection: {connectionId}
     Server URL: {serverUrlText}
     Operation in the agent spec: {operationId}
     MCP tool: not attached
@@ -221,9 +225,26 @@ static JsonObject LoadSpecification(string serverUrl)
 
     specification["servers"]![0]!["url"] = serverUrl;
     JsonObject? paths = specification["paths"] as JsonObject;
-    if (paths is null || paths.Count != 1 || !paths.ContainsKey("/producers/{queue}"))
+    JsonObject? pathItem = paths?["/producers/{queue}"] as JsonObject;
+    if (paths is null || paths.Count != 1 || pathItem is null)
     {
         Console.Error.WriteLine("The agent spec must contain exactly one path, /producers/{queue}.");
+        Environment.Exit(1);
+    }
+
+    string[] httpMethods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
+    foreach (string method in httpMethods)
+    {
+        if (!string.Equals(method, "get", StringComparison.Ordinal) && pathItem.ContainsKey(method))
+        {
+            Console.Error.WriteLine("The agent spec must contain only GET getProducerForQueue on /producers/{queue}.");
+            Environment.Exit(1);
+        }
+    }
+
+    if (!pathItem.ContainsKey("get"))
+    {
+        Console.Error.WriteLine("The agent spec must contain GET getProducerForQueue on /producers/{queue}.");
         Environment.Exit(1);
     }
 

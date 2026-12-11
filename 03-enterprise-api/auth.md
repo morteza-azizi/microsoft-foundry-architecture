@@ -62,9 +62,50 @@ export AzureAd__Audience="api://producer-registry"
 
 ## 4. The agent's connection
 
-The agent's OpenAPI tool uses managed identity. The audience is the API's identifier URI, `api://producer-registry`. It is not the Foundry project endpoint.
+The OpenAPI tool points at a project connection. The connection stores the target URL and the audience, and it uses the Foundry project's managed identity. The audience is the API's application ID URI, `api://producer-registry`. If step 1 had to use `api://<app-id>`, use that same value here and in `AzureAd:Audience`.
 
-How the connection is created depends on your tooling. Check the OpenAPI tool page in the Foundry documentation, and record which method you used in `results.md`.
+Create one connection for path A and another for path B. The target is the URL for that path. Path A uses the API's HTTPS URL. Path B uses the API Management URL. For the run, set `FOUNDRY_REGISTRY_SERVER_URL` to the same URL.
+
+This command follows the [OpenAPI tool page](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/openapi). It has not been run.
+
+```bash
+SUB="<subscription-id>"
+RESOURCE_GROUP="<resource-group>"
+ACCOUNT="<foundry-account-name>"
+PROJECT_NAME="<foundry-project-name>"
+CONNECTION_NAME="producer-registry-direct"
+TARGET="https://<api-host>"
+
+PROJECT="/subscriptions/$SUB/resourceGroups/$RESOURCE_GROUP"
+PROJECT="$PROJECT/providers/Microsoft.CognitiveServices"
+PROJECT="$PROJECT/accounts/$ACCOUNT/projects/$PROJECT_NAME"
+export FOUNDRY_OPENAPI_CONNECTION="$PROJECT/connections/$CONNECTION_NAME"
+
+ARM_TOKEN="$(az account get-access-token \
+  --subscription "$SUB" \
+  --resource https://management.azure.com \
+  --query accessToken -o tsv)"
+
+curl --fail-with-body --request PUT \
+  --url "https://management.azure.com$FOUNDRY_OPENAPI_CONNECTION?api-version=2025-06-01" \
+  --header "Authorization: Bearer $ARM_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "properties": {
+      "category": "OpenAPI",
+      "authType": "ProjectManagedIdentity",
+      "target": "'"$TARGET"'",
+      "audience": "api://producer-registry",
+      "metadata": {
+        "type": "openapi"
+      }
+    }
+  }'
+```
+
+`FOUNDRY_OPENAPI_CONNECTION` is the full resource id. `AdvisorWithRegistry` writes that id into the tool. A connection name alone is refused.
+
+For path B, run it again with `CONNECTION_NAME="producer-registry-gateway"` and `TARGET` set to the API Management URL. Record which connection each run used in `results.md`.
 
 ## 5. Path B
 

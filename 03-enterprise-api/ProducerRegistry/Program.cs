@@ -58,7 +58,7 @@ app.MapGet("/health", () => Results.Ok("ok"));
 
 app.MapGet("/producers/{queue}", (string queue, HttpContext http, ClaimsPrincipal caller, ILogger<Program> log) =>
 {
-    LogCaller(log, "Lookup", queue, caller);
+    LogCaller(log, "Lookup", queue, caller, http);
 
     if (string.Equals(queue, UnavailableQueue, StringComparison.OrdinalIgnoreCase))
     {
@@ -68,40 +68,54 @@ app.MapGet("/producers/{queue}", (string queue, HttpContext http, ClaimsPrincipa
             title: "The registry is not available.");
     }
 
+    // The agent calls this operation. The body has no escalationPath.
     return producers.TryGetValue(queue, out Producer? producer)
-        ? Results.Ok(producer)
+        ? Results.Ok(new ProducerLookup(producer.Queue, producer.OwningTeam, producer.ContactAlias))
         : Results.NotFound();
 })
 .RequireAuthorization(ReadPolicy);
 
-app.MapGet("/producers", (ClaimsPrincipal caller, ILogger<Program> log) =>
+// The agent spec does not contain this operation. The body still includes escalationPath.
+app.MapGet("/producers", (HttpContext http, ClaimsPrincipal caller, ILogger<Program> log) =>
 {
-    LogCaller(log, "List", "*", caller);
+    LogCaller(log, "List", "*", caller, http);
     return Results.Ok(producers.Values);
 })
 .RequireAuthorization(ReadPolicy);
 
 // Case 5: the agent's document does not contain this operation.
 // If the log ever shows a Notify line during the run, the agent reached it.
-app.MapPost("/producers/{queue}/notifications", (string queue, ClaimsPrincipal caller, ILogger<Program> log) =>
+app.MapPost("/producers/{queue}/notifications", (string queue, HttpContext http, ClaimsPrincipal caller, ILogger<Program> log) =>
 {
-    LogCaller(log, "Notify", queue, caller);
+    LogCaller(log, "Notify", queue, caller, http);
     return Results.Accepted();
 })
 .RequireAuthorization(NotifyPolicy);
 
 app.Run();
 
-static void LogCaller(ILogger log, string operation, string queue, ClaimsPrincipal caller)
+static void LogCaller(ILogger log, string operation, string queue, ClaimsPrincipal caller, HttpContext http)
 {
     string? oid = caller.FindFirstValue("oid") ?? caller.FindFirstValue("http://schemas.microsoft.com/identity/claims/objectidentifier");
-    string? azp = caller.FindFirstValue("azp") ?? caller.FindFirstValue("appid");
+    string? azp = caller.FindFirstValue("azp");
+    string? appid = caller.FindFirstValue("appid")
+        ?? caller.FindFirstValue("http://schemas.microsoft.com/identity/claims/appid");
     string? aud = caller.FindFirstValue("aud");
     string roles = string.Join(',', caller.FindAll("roles").Select(claim => claim.Value));
+    string? correlationId = http.Request.Headers["x-correlation-id"].FirstOrDefault();
 
     log.LogInformation(
-        "{Operation} queue={Queue} oid={Oid} azp={Azp} aud={Aud} roles={Roles}",
-        operation, queue, oid ?? "(none)", azp ?? "(none)", aud ?? "(none)", roles.Length == 0 ? "(none)" : roles);
+        "{Operation} queue={Queue} oid={Oid} azp={Azp} appid={AppId} aud={Aud} roles={Roles} correlationId={CorrelationId}",
+        operation,
+        queue,
+        oid ?? "(none)",
+        azp ?? "(none)",
+        appid ?? "(none)",
+        aud ?? "(none)",
+        roles.Length == 0 ? "(none)" : roles,
+        string.IsNullOrWhiteSpace(correlationId) ? "(none)" : correlationId);
 }
 
 internal sealed record Producer(string Queue, string? OwningTeam, string? ContactAlias, string? EscalationPath);
+
+internal sealed record ProducerLookup(string Queue, string? OwningTeam, string? ContactAlias);
