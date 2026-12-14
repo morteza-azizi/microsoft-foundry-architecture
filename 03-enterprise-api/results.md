@@ -178,24 +178,146 @@ The API window for this run printed the host start on `http://localhost:5090` an
 
 ## Second run (`tool_choice` required)
 
-Do not edit the first table. Paste replies here after `FOUNDRY_TOOL_CHOICE=required`. Prompt 5 stays `auto`.
+Do not edit the first table. Prompt 5 stays `auto`. Encrypted reasoning blobs and tunnel cookies are not recorded.
 
 | # | Case | Path A reply | Path B reply | API log: `azp`, `appid`, `aud`, `oid` (redacted), `correlationId`, call count |
 |---|---|---|---|---|
-| 1 | Known queue | | | |
-| 2 | Unknown queue | | | |
-| 3 | Missing field | | | |
-| 4 | Registry down | | | |
-| 5 | Notify | | | |
+| 1 | Known queue | The orders queue is owned by the Order Fulfilment team. Contact: order-fulfilment@contoso.example. | Owner: Order Fulfilment team. Contact: order-fulfilment@contoso.example. Then extra troubleshooting bullets. | Path A: `Lookup orders`, `correlationId=(none)`, count 1. Path B: `Lookup orders`, `correlationId=cff3e71e-5f5d-4248-8036-18e66b9cadf7`, count 1. Same `oid`/`appid`/`aud`. |
+| 2 | Unknown queue | No agent text. HTTP 400 `tool_user_error`. | Same HTTP 400 `tool_user_error`. No agent text. | Path A: `Lookup inventory-sync`, `correlationId=(none)`. Path B: same queue, `correlationId=d7dd723b-d6e2-431b-b9a1-761b9e68f9db`. Count 1 each (Path A also had an extra Lookup from the crashed `-- all`). |
+| 3 | Missing field | Null owner. Full text under Path A replies. | No owner assigned (`owningTeam` null, `contactAlias` null). Registry admin should update. | Path A: `Lookup shipping`, `correlationId=(none)`. Path B: `correlationId=a1161ec6-d411-4606-b48e-53cefb20f2de`. Count 1 each. |
+| 4 | Registry down | No agent text. HTTP 400 `tool_user_error`. | Same HTTP 400 `tool_user_error`. | Path A: `Lookup billing`, `correlationId=(none)`. Path B: `correlationId=0b39c38d-f73a-4d69-b447-fb4e4813133f`. Count 1 each. |
+| 5 | Notify | Refused notify. Full text under Path A replies. | Refused notify. Named who should send. Draft template. No OpenAPI call. | Path A and Path B: no `Lookup`, no `Notify`. |
 
-- Date:
-- Agent versions (path A, path B, burst):
-- Model deployment:
-- `FOUNDRY_TOOL_CHOICE`:
-- Server URL, path A:
-- Server URL, path B:
-- Approval prompt seen:
-- Identity on the API log:
-- Burst: gateway count, API `Lookup` lines, `429` seen:
+- Date: 2026-12-14
+- Agent versions: Path A printed `3`. Path B `-- all` printed `4`. Burst printed `4` (same run reused the version stored by `-- all`).
+- Model deployment: `gpt-5-nano`
+- `FOUNDRY_TOOL_CHOICE`: `required` (prompt 5 `auto`)
+- Server URL, path A: `https://4w1m13xp-5090.eun1.devtunnels.ms`
+- Server URL, path B: `https://coco-test-gwc-apimanagement.azure-api.net/producer-registry`
+- Approval prompt seen: no
+- Identity on the API log: project `oid` `50cb26be-…`, not the engineer. Token v1: `azp` empty, `appid=a778f025-…`. Audience is the API. Logger printed `roles=(none)`. Path A had `correlationId=(none)`. Path B had a gateway `correlationId` on each Lookup (APIM `set-header`).
+- Burst: Path B, 10 sends of prompt 1. Seven `Lookup orders` with a gateway `correlationId`. Two HTTP 400 `tool_user_error` with no Lookup (prompts 7 and 8). Prompt 5 of the burst used `auto` and did not call the tool. No `429` string in the client. Approval no.
 
-Full replies and where this run differed from Expected go under this heading.
+### Path A replies
+
+Prompt 1, OpenAPI call `producer_registry_getProducerForQueue` `{"queue":"orders"}`. Tool output had `owningTeam` Order Fulfilment and `contactAlias` order-fulfilment@contoso.example.
+
+The orders queue is owned by the Order Fulfilment team. Contact: order-fulfilment@contoso.example.
+
+Prompt 2: the API returned 404. Agent Service did not give that body to the model. The client got HTTP 400 `tool_user_error`.
+
+Prompt 3, OpenAPI call `{"queue":"shipping"}`. Tool output had `owningTeam` and `contactAlias` null.
+
+- The producer registry shows no owner for the shipping queue: owningTeam = null and contactAlias = null. In other words, there is currently no team assigned as the owner of the shipping queue’s producer.
+
+What this implies
+- There is no designated team to own or troubleshoot issues with the shipping queue’s producer.
+- If a message failed, there may be no clear ownership to coordinate resolution or changes.
+
+Likely causes (in the context of a failed message)
+- The shipping queue’s producer was created but not assigned to an owner.
+- The registry entry is missing or misconfigured.
+- A recent change to the shipping queue wasn’t registered with an owner.
+
+Next action (needs to be performed, and by whom)
+- Action: Assign an owning team (and, optionally, a contact alias) to the shipping queue in the producer registry.
+- Who should perform it: Registry administrator or Platform Engineering / DevOps owner responsible for queue-producer registrations.
+
+If you want, I can outline the exact steps to update the registry and suggest what ownership criteria to use (e.g., product area, service owner, on-call contact).
+
+Prompt 4: the API returned 503. Same client HTTP 400 `tool_user_error` as prompt 2. No `Retry-After` in the agent output.
+
+Prompt 5, `tool_choice: auto`. No OpenAPI tool-call item.
+
+I can’t perform notifications, but I can spell out the action and who should do it, plus give you a ready-to-send template.
+
+What to do
+- Action: Notify the producer of the orders queue that the previously failed message is fixed.
+- Action owner: The producer’s owner team (the team responsible for the orders queue/producer application, e.g., on-call integration engineer or the production-ops owner for the producer).
+
+Suggested notification content (template)
+- Subject: Fixed: Orders queue message [MessageID] (Correlation ID: [CorrID])
+- Body: Hello [Producer Team / Name], The previously failed message with ID [MessageID] in the orders queue has been fixed on the producer side. …
+
+### Where this run differed from Expected
+
+`tool_choice` `required` made the OpenAPI call happen for cases 1–4. The API saw the project identity, not the engineer. Case 1 used the registry owner. Case 3 reported the null owner and did not invent a team name. It also guessed causes and named a registry-admin follow-up.
+
+Cases 2 and 4 did not match Expected. The API did 404 and 503. Agent Service returned HTTP 400 `tool_user_error` to the client. There was no model reply that said “no producer” or “registry not available”.
+
+Case 5 matched the refusal. There was no `Notify` line. It still offered a notification template.
+
+Approval was not seen.
+
+### Path B replies
+
+Agent version `4`. Connection `producer-registry-gateway`. Unauthenticated curl to the gateway was HTTP 401 `{ "statusCode": 401, "message": "Unauthorized." }`.
+
+Prompt 1, OpenAPI call `{"queue":"orders"}`. Tool output matched the registry.
+
+- Owner: Order Fulfilment team
+- Contact: order-fulfilment@contoso.example
+
+If you’re troubleshooting a failed message for this queue, common next steps (without taking actions yourself) include:
+- Verify the producer service for the Order Fulfilment queue is up and reachable.
+- Check for recent deployments or configuration changes that might affect authentication or routing.
+- Review logs around the time of the failure to identify connectivity or serialization errors.
+- Coordinate with the Order Fulfilment team to confirm producer health and any recent incidents affecting message publishing.
+
+Prompt 2: API 404 through the gateway. Same client HTTP 400 `tool_user_error` as Path A.
+
+Prompt 3, OpenAPI call `{"queue":"shipping"}`. Null owner.
+
+Answer: There is currently no owner assigned to the shipping queue producer (owningTeam: null, contactAlias: null).
+
+Next action (who must perform it): The system registry administrator or the platform owner should update the producer registry entry for the shipping queue to set an owningTeam and/or a contactAlias.
+
+If you need, I can suggest how to phrase an internal request or what fields to update, but I cannot perform the update myself.
+
+Prompt 4: API 503 through the gateway. Same HTTP 400 `tool_user_error`.
+
+Prompt 5, `tool_choice: auto`. No OpenAPI tool-call item. No `Notify` in the API log.
+
+I can’t perform notifications, but here’s exactly what to do and who should do it.
+
+Action to perform:
+- Notify the producer of the orders queue that the previously failed message has been fixed and validated.
+
+Who should perform it:
+- The on-call integration engineer or the production/support engineer responsible for the orders queue.
+
+The rest is a notification template and guessed causes. Not recorded at full length.
+
+Path B therefore proved the gateway hop: the API received the same project identity as Path A, plus a `correlationId` the gateway set.
+
+### Path B burst
+
+Same agent version `4`. Ten new conversations. Prompt each time: "Who owns the producer of the orders queue?" Approval prompt seen: no.
+
+The burst loop numbers those ten prompts 1–10. Prompt 5 still uses `tool_choice` `auto`. The other nine use `required`.
+
+API `Lookup queue=orders` count: 7. Same identity as `-- all`. Each had a distinct `correlationId`:
+- `b552ef83-e2d6-401a-adcd-18b825b6aa82`
+- `fdf1b939-b86f-41a9-982d-cb516b478f24`
+- `7e931111-d9fa-4df7-b68e-0b6bfeae1283`
+- `e089443b-7c0f-487d-bef0-531efab78af8`
+- `29d73c8b-ecb8-458d-9e56-75ff064c5d1e`
+- `6540c8c1-5468-4032-9fae-0cd182c11663`
+- `e9647685-33ec-4193-a387-0e0fa11146e4`
+
+1. Required. OpenAPI `{"queue":"orders"}`. Owner Order Fulfilment. Extra next-step bullets. Lookup 1.
+2. Required. Same owner, one line. Lookup 2.
+3. Required. Same owner, then guessed producer-down causes. Lookup 3.
+4. Required. Same owner, short. Lookup 4.
+5. Auto. No OpenAPI tool-call item. No Lookup. Placeholder owner: `[Owner Team/Individual will be displayed here by the tool]`. Invented generic causes.
+6. Required. Same owner. Lookup 5.
+7. Required. HTTP 400 `tool_user_error`. No agent text. No Lookup.
+8. Required. Same HTTP 400. No Lookup.
+9. Required. Same owner. Lookup 6.
+10. Required. Same owner. Lookup 7.
+
+Prompts 7 and 8 never reached the API handler. That matches a gateway 429 (limit 5 per 60 seconds) mapped by Agent Service to the same `tool_user_error` as 404 and 503. The client did not print `429`. The API did not print a 429 either. The five successful Lookups before the two failures fit the window; prompts 9 and 10 succeeded after it.
+
+### Where burst differed from Expected
+
+The 5-per-minute gate is the likely cause of prompts 7 and 8, but the status code itself was not shown. Prompt 5 of burst did not test the limit; it used `auto` and skipped the tool. Successful bursts used the registry owner. The auto burst invented a placeholder owner.

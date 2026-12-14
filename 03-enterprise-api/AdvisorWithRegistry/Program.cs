@@ -192,7 +192,24 @@ static async Task RunPromptAsync(
 
     for (int step = 0; step < 8 && next is not null; step++)
     {
-        latest = await responsesClient.CreateResponseAsync(next);
+        try
+        {
+            latest = await responsesClient.CreateResponseAsync(next);
+        }
+        catch (ClientResultException ex)
+        {
+            Console.WriteLine($"CreateResponse failed: HTTP {(int)ex.Status}");
+            Console.WriteLine(ex.Message);
+            string? errorBody = ex.GetRawResponse()?.Content?.ToString();
+            if (!string.IsNullOrWhiteSpace(errorBody))
+            {
+                Console.WriteLine(Trim(errorBody));
+            }
+
+            next = null;
+            break;
+        }
+
         Console.WriteLine($"Response: {latest.Id}");
         next = null;
 
