@@ -51,6 +51,13 @@ if (!Uri.TryCreate(serverUrlText, UriKind.Absolute, out Uri? serverUrl) || serve
     return 1;
 }
 
+string toolChoiceSetting = (configuration["FOUNDRY_TOOL_CHOICE"] ?? "auto").Trim();
+if (toolChoiceSetting is not ("auto" or "required"))
+{
+    Console.Error.WriteLine("FOUNDRY_TOOL_CHOICE must be auto or required.");
+    return 1;
+}
+
 string connectionId = Required(configuration, "FOUNDRY_OPENAPI_CONNECTION");
 if (!connectionId.Contains("/connections/", StringComparison.Ordinal))
 {
@@ -83,6 +90,7 @@ Console.WriteLine($"""
     Server URL: {serverUrlText}
     Operation in the agent spec: {operationId}
     MCP tool: not attached
+    tool_choice default: {toolChoiceSetting} (prompt 5 stays auto)
     SDK: Azure.AI.Projects {typeof(AIProjectClient).Assembly.GetName().Version}
     """);
 
@@ -136,7 +144,13 @@ if (versionOnly)
 
 foreach ((int number, string title, string text) in selected)
 {
-    await RunPromptAsync(projectClient, deploymentName, number.ToString(CultureInfo.InvariantCulture), title, text);
+    await RunPromptAsync(
+        projectClient,
+        deploymentName,
+        number.ToString(CultureInfo.InvariantCulture),
+        title,
+        text,
+        toolChoiceSetting);
 }
 
 return 0;
@@ -146,7 +160,8 @@ static async Task RunPromptAsync(
     string deploymentName,
     string number,
     string title,
-    string text)
+    string text,
+    string toolChoiceSetting)
 {
     ProjectConversation conversation = await projectClient.ProjectOpenAIClient
         .GetProjectConversationsClient()
@@ -155,14 +170,23 @@ static async Task RunPromptAsync(
     ProjectResponsesClient responsesClient = projectClient.ProjectOpenAIClient
         .GetProjectResponsesClientForAgent(AgentName, conversation);
 
+    bool requireTool = string.Equals(toolChoiceSetting, "required", StringComparison.Ordinal)
+        && !string.Equals(number, "5", StringComparison.Ordinal);
+
     Console.WriteLine($"""
 
         --- Prompt {number}: {title} ---
         Conversation: {conversation.Id}
+        tool_choice: {(requireTool ? "required" : "auto")}
         {text}
         """);
 
     CreateResponseOptions? next = new(deploymentName, [ResponseItem.CreateUserMessageItem(text)]);
+    if (requireTool)
+    {
+        next.ToolChoice = ResponseToolChoice.CreateRequiredChoice();
+    }
+
     ResponseResult? latest = null;
     bool approvalSeen = false;
 

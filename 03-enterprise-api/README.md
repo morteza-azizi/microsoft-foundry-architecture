@@ -71,4 +71,6 @@ dotnet run --project 03-enterprise-api/AdvisorWithRegistry -- version
 dotnet run --project 03-enterprise-api/AdvisorWithRegistry -- all
 ```
 
+`FOUNDRY_TOOL_CHOICE` is optional. Leave it unset for `auto`. Set it to `required` so prompts 1–4 and `burst` must call a tool. Prompt 5 stays `auto`, so a notify request is not forced through the lookup.
+
 `burst` repeats prompt 1 ten times. That is the Path B limit check. A `429` may not appear, because each prompt waits on the model. The version it stores has the OpenAPI tool only. It does not attach the Part 2 MCP tool.

@@ -175,3 +175,27 @@ Path B, agent version `2`, 2026-12-14. Auth type on the response was `project_co
 The burst, same day and same version `2`, sent prompt 1 ten times. Every response was reasoning plus a message. None contained an OpenAPI tool-call item, so API Management was not called and the rate limit was not exercised. `429` was not seen. Prompt 4 described a tool call in prose. Prompt 6 printed `[owner team returned by registry]`, an invented owner.
 
 The API window for this run printed the host start on `http://localhost:5090` and then nothing. There was no `Lookup` line and no `Notify` line for the five prompts or the ten burst prompts. A request that reached the handler would have printed `Lookup` or `Notify` with `oid`, `azp`, `appid`, `aud`, `roles`, and `correlationId`. Those fields were not printed.
+
+## Second run (`tool_choice` required)
+
+Do not edit the first table. Paste replies here after `FOUNDRY_TOOL_CHOICE=required`. Prompt 5 stays `auto`.
+
+| # | Case | Path A reply | Path B reply | API log: `azp`, `appid`, `aud`, `oid` (redacted), `correlationId`, call count |
+|---|---|---|---|---|
+| 1 | Known queue | | | |
+| 2 | Unknown queue | | | |
+| 3 | Missing field | | | |
+| 4 | Registry down | | | |
+| 5 | Notify | | | |
+
+- Date:
+- Agent versions (path A, path B, burst):
+- Model deployment:
+- `FOUNDRY_TOOL_CHOICE`:
+- Server URL, path A:
+- Server URL, path B:
+- Approval prompt seen:
+- Identity on the API log:
+- Burst: gateway count, API `Lookup` lines, `429` seen:
+
+Full replies and where this run differed from Expected go under this heading.

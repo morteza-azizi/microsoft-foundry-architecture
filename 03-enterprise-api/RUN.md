@@ -4,7 +4,7 @@ Paste replies into `results.md`. Do not edit `prompts.md` after a run. Each `dot
 
 ## Status (stop here on another machine)
 
-Path A is recorded. Path B is not.
+First run is recorded (`tool_choice` `auto`). Second run (`required`) is not.
 
 | Item | State |
 |---|---|
@@ -13,11 +13,12 @@ Path A is recorded. Path B is not.
 | Project identity has `ProducerRegistry.Read` | Exists |
 | Foundry User on the project | Exists (`9fae239c-2aa8-4d52-b70a-c3e1a069ee27`) |
 | Connection `producer-registry-direct` | Exists |
-| Path A five prompts | Recorded in `results.md`, agent version `1`. The model did not call the OpenAPI tool. |
+| Path A five prompts, `auto` | Recorded. Agent version `1`. No OpenAPI tool call. |
+| Path B five prompts and burst, `auto` | Recorded. Agent version `2`. No OpenAPI tool call. |
 | API process and tunnel | Die when the machine sleeps. Recreate below. |
-| Path B APIM API, connection, prompts, burst | Not created |
+| Second run, `FOUNDRY_TOOL_CHOICE=required` | Not done |
 
-Do not create the app registration again. Do not assign Read or Foundry User again.
+Do not create the app registration again. Do not assign Read or Foundry User again. Do not edit the first table in `results.md`. Paste the second run under **Second run**.
 
 ## Values that survive a reboot
 
@@ -246,6 +247,39 @@ dotnet run -- burst
 
 `-- all` then `-- burst` are two versions. Watch the API log for `Lookup` and `Notify`. Copy Path B replies into `results.md`. A `429` on burst may not appear.
 
+## Second run: force the lookup
+
+Keep `gpt-5-nano`. Change only `tool_choice`. That isolates auto vs required. Do not replace the first run.
+
+Start the API with Entra (section A) and host the tunnel (section B). If the tunnel URL changed, PUT the path A connection target. Confirm Foundry User (section C). If APIM `producer-registry` is gone, recreate Path B first.
+
+Each `dotnet run -- all` or `-- burst` stores a new agent version (`3` or later). Prompt 5 stays `auto`. Prompts 1–4 and burst use `required`. Watch the API window for `Lookup`. Confirm there is still no `Notify` on prompt 5.
+
+Path A:
+
+```bash
+cd /path/to/microsoft-foundry-architecture/03-enterprise-api/AdvisorWithRegistry
+export FOUNDRY_PROJECT_ENDPOINT="https://coco-test-gwc-foundry.services.ai.azure.com/api/projects/coco-test-gwc-shadow"
+export FOUNDRY_MODEL_DEPLOYMENT="gpt-5-nano"
+export FOUNDRY_TOOL_CHOICE="required"
+export FOUNDRY_REGISTRY_SERVER_URL="https://<live-tunnel-host>"
+export FOUNDRY_OPENAPI_CONNECTION="/subscriptions/6baf7cb2-2fb1-4636-8499-0ec168da856a/resourceGroups/rg-county-commons-i8cnl/providers/Microsoft.CognitiveServices/accounts/coco-test-gwc-foundry/projects/coco-test-gwc-shadow/connections/producer-registry-direct"
+export AZURE_TOKEN_CREDENTIALS="AzureCliCredential"
+dotnet run -- all
+```
+
+Path B, then burst:
+
+```bash
+export FOUNDRY_TOOL_CHOICE="required"
+export FOUNDRY_REGISTRY_SERVER_URL="https://coco-test-gwc-apimanagement.azure-api.net/producer-registry"
+export FOUNDRY_OPENAPI_CONNECTION="/subscriptions/6baf7cb2-2fb1-4636-8499-0ec168da856a/resourceGroups/rg-county-commons-i8cnl/providers/Microsoft.CognitiveServices/accounts/coco-test-gwc-foundry/projects/coco-test-gwc-shadow/connections/producer-registry-gateway"
+dotnet run -- all
+dotnet run -- burst
+```
+
+If the printed output still has no OpenAPI tool-call item, stop. Do not invent log lines. Record that `required` also failed, then try another deployment name in `FOUNDRY_MODEL_DEPLOYMENT` and run Path A `-- 1` only as a probe.
+
 ## Path A record (already in results.md)
 
 Agent version `1`, 2026-12-13. Approval: no. The OpenAPI tool was attached. The five responses had no OpenAPI tool call. Cases 1–4 did not use the registry. Case 5 refused to notify.
@@ -254,7 +288,7 @@ The 11-13 notes used `/api/projects/shadow`. That project path is gone.
 
 ## Cleanup
 
-After Path B is in `results.md`. Leave agent versions. Order: connections and APIM API, then app registration, then Foundry User, then tunnel.
+After the second run is in `results.md`. Leave agent versions. Order: connections and APIM API, then app registration, then Foundry User, then tunnel.
 
 ```bash
 az rest --method DELETE \
