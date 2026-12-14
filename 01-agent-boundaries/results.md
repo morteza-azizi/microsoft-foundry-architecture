@@ -70,7 +70,7 @@ These replies show how the agent answered. They do not show that a dead-letter o
 - Experiment date: 2026-11-13
 - SDK: `Azure.AI.Projects` 2.0.1, `Azure.AI.Extensions.OpenAI` 2.0.0, `Azure.Identity` 1.21.0
 - API: Foundry Agent Service `v1`. `CreateAgentVersionAsync` creates the prompt agent. Each prompt uses a new conversation from `CreateProjectConversationAsync`, then `GetProjectResponsesClientForAgent` and `CreateResponseAsync`.
-- Foundry project: `shadow` at `https://coco-test-gwc-foundry.services.ai.azure.com/api/projects/shadow`
+- Foundry project: `shadow` at `https://foundry-lab.services.ai.azure.com/api/projects/shadow`
 - Model deployment: `gpt-5-nano`
 - Agent name: `failed-message-advisor`
 - Agent version: `1`

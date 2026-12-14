@@ -226,7 +226,7 @@ static async Task RunPromptAsync(
         }
 
         string responseJson = ModelReaderWriter.Write(latest).ToString();
-        Console.WriteLine(responseJson);
+        PrintOpenApiActivity(responseJson);
         if (responseJson.Contains("approval", StringComparison.OrdinalIgnoreCase)
             || responseJson.Contains("consent", StringComparison.OrdinalIgnoreCase))
         {
@@ -347,6 +347,61 @@ static string ReadVersion(string json)
     }
 
     throw new InvalidOperationException("The create response had no version. " + Trim(json));
+}
+
+static void PrintOpenApiActivity(string responseJson)
+{
+    using JsonDocument document = JsonDocument.Parse(responseJson);
+    if (!document.RootElement.TryGetProperty("output", out JsonElement output)
+        || output.ValueKind != JsonValueKind.Array)
+    {
+        return;
+    }
+
+    foreach (JsonElement item in output.EnumerateArray())
+    {
+        if (!item.TryGetProperty("type", out JsonElement typeElement))
+        {
+            continue;
+        }
+
+        string? type = typeElement.GetString();
+        if (type is not ("openapi_call" or "openapi_call_output"))
+        {
+            continue;
+        }
+
+        string name = item.TryGetProperty("name", out JsonElement nameElement)
+            ? nameElement.GetString() ?? ""
+            : "";
+        string status = item.TryGetProperty("status", out JsonElement statusElement)
+            ? statusElement.GetString() ?? ""
+            : "";
+
+        if (type == "openapi_call")
+        {
+            string arguments = ReadJsonText(item, "arguments");
+            Console.WriteLine($"OpenAPI call: {name} {arguments} status={status}");
+            continue;
+        }
+
+        string outputText = Trim(ReadJsonText(item, "output"));
+        Console.WriteLine($"OpenAPI output: {name} status={status}");
+        if (!string.IsNullOrWhiteSpace(outputText))
+        {
+            Console.WriteLine(outputText);
+        }
+    }
+}
+
+static string ReadJsonText(JsonElement item, string name)
+{
+    if (!item.TryGetProperty(name, out JsonElement value))
+    {
+        return "";
+    }
+
+    return value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : value.ToString();
 }
 
 static string Trim(string text)

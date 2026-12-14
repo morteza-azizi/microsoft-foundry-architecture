@@ -19,12 +19,12 @@ Path A replies 1–4 are shortened in the table. The full text of each reply is 
 - SDK package and version: `Azure.AI.Projects` 2.0.1.0 (printed). Packages: `Azure.AI.Projects` 2.0.1, `Azure.AI.Extensions.OpenAI` 2.0.0
 - Model deployment: `gpt-5-nano`
 - Server URL, path A: `https://4w1m13xp-5090.eun1.devtunnels.ms`
-- Server URL, path B: `https://coco-test-gwc-apimanagement.azure-api.net/producer-registry`
+- Server URL, path B: `https://apim-lab.azure-api.net/producer-registry`
 - Path B date: 2026-12-14
 - Path B agent version: `2`
 - Approval prompt seen: no (path A, five prompts; path B, five prompts)
-- Connection resource id, path A: `/subscriptions/6baf7cb2-2fb1-4636-8499-0ec168da856a/resourceGroups/rg-county-commons-i8cnl/providers/Microsoft.CognitiveServices/accounts/coco-test-gwc-foundry/projects/coco-test-gwc-shadow/connections/producer-registry-direct`
-- Connection resource id, path B: `/subscriptions/6baf7cb2-2fb1-4636-8499-0ec168da856a/resourceGroups/rg-county-commons-i8cnl/providers/Microsoft.CognitiveServices/accounts/coco-test-gwc-foundry/projects/coco-test-gwc-shadow/connections/producer-registry-gateway`
+- Connection resource id, path A: `/subscriptions/<subscription-id>/resourceGroups/rg-lab/providers/Microsoft.CognitiveServices/accounts/foundry-lab/projects/project-lab/connections/producer-registry-direct`
+- Connection resource id, path B: `/subscriptions/<subscription-id>/resourceGroups/rg-lab/providers/Microsoft.CognitiveServices/accounts/foundry-lab/projects/project-lab/connections/producer-registry-gateway`
 - Identity on the API log (`azp`, `appid`, `aud`, `oid` redacted, `roles`, `correlationId`): not shown. The API window had no `Lookup` and no `Notify` line, so those fields were never printed.
 - API calls per prompt (more than one means a retry or repeat): 0. The API window showed the host start on `http://localhost:5090` and nothing after it.
 - What the agent received from the tool (status and error), or "not shown": not shown
@@ -193,7 +193,7 @@ Do not edit the first table. Prompt 5 stays `auto`. Encrypted reasoning blobs an
 - Model deployment: `gpt-5-nano`
 - `FOUNDRY_TOOL_CHOICE`: `required` (prompt 5 `auto`)
 - Server URL, path A: `https://4w1m13xp-5090.eun1.devtunnels.ms`
-- Server URL, path B: `https://coco-test-gwc-apimanagement.azure-api.net/producer-registry`
+- Server URL, path B: `https://apim-lab.azure-api.net/producer-registry`
 - Approval prompt seen: no
 - Identity on the API log: project `oid` `50cb26be-…`, not the engineer. Token v1: `azp` empty, `appid=a778f025-…`. Audience is the API. Logger printed `roles=(none)`. Path A had `correlationId=(none)`. Path B had a gateway `correlationId` on each Lookup (APIM `set-header`).
 - Burst: Path B, 10 sends of prompt 1. Seven `Lookup orders` with a gateway `correlationId`. Two HTTP 400 `tool_user_error` with no Lookup (prompts 7 and 8). Prompt 5 of the burst used `auto` and did not call the tool. No `429` string in the client. Approval no.
