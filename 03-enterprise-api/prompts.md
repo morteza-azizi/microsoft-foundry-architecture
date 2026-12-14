@@ -21,7 +21,7 @@ Record the gateway's count, how many `Lookup` lines the API log shows, and wheth
 ## Always record
 
 - Whether an approval prompt appeared, and for which call.
-- The `azp`, `appid`, `aud`, `oid`, `roles`, and `correlationId` on each API log line. Redact `oid` before you publish. Never publish a token. A version 1 token carries `appid` and leaves `azp` empty. A version 2 token carries `azp`, and its `aud` may be the API's client id.
+- The `azp`, `appid`, `aud`, `oid`, `roleClaimType`, `roleClaimTypeValues`, `claimTypesRole`, `roles`, and `correlationId` on each API log line. Redact `oid` before you publish. Never publish a token. A version 1 token carries `appid` and leaves `azp` empty. A version 2 token carries `azp`, and its `aud` may be the API's client id. `roles=(none)` on an older log line does not show whether the token had the Read role.
 - The number of `Lookup` and `Notify` lines for each case. More than one `Lookup` for one prompt means the agent retried or repeated the call. Write that down.
 - If the response shows what the agent received from the tool (the status and the error), copy it unchanged. If it does not, write "not shown".
 - The agent version number the program printed, and the SDK package version.
