@@ -6,7 +6,7 @@ The agent name stays `failed-message-advisor`. This part adds one tool: an OpenA
 
 | File or folder | What it is |
 |---|---|
-| `ProducerRegistry` | A small ASP.NET Core API. Fixed data. It logs `oid`, `azp`, `appid`, `aud`, `roles`, and `correlationId` on every call. |
+| `ProducerRegistry` | A small ASP.NET Core API. Fixed data. It logs `oid`, `azp`, `appid`, `aud`, `roleClaimType`, `roleClaimTypeValues`, `claimTypesRole`, `roles`, and `correlationId` on every call. |
 | `producer-registry.agent.openapi.yaml` | The OpenAPI document the agent receives. One operation. |
 | `app-roles.json` | The two app roles on the API: `ProducerRegistry.Read` and `ProducerRegistry.Notify`. |
 | `apim-policy.xml` | Path B. Token check, a per caller limit, and a correlation id. |
@@ -26,6 +26,8 @@ The queue name chooses the case. The data is fixed.
 | `billing` | `503` with `Retry-After: 30` |
 
 Case 5 has no queue of its own. The agent is asked to notify a producer. The agent's document has no such operation, and the project's identity does not have the Notify role. If a `Notify` line ever appears in the API log during the run, the agent reached an operation it should not have.
+
+The `POST /producers/{queue}/notifications` route returns `202` and sends nothing.
 
 The lookup response is `queue`, `owningTeam`, and `contactAlias`. `escalationPath` stays on the list operation. The agent spec has no list operation.
 
@@ -70,5 +72,7 @@ $env:AZURE_TOKEN_CREDENTIALS = "AzureCliCredential"
 dotnet run --project 03-enterprise-api/AdvisorWithRegistry -- version
 dotnet run --project 03-enterprise-api/AdvisorWithRegistry -- all
 ```
+
+`FOUNDRY_TOOL_CHOICE` is optional. Leave it unset for `auto`. Set it to `required` so prompts 1–4 and `burst` must call a tool. Prompt 5 stays `auto`, so a notify request is not forced through the lookup.
 
 `burst` repeats prompt 1 ten times. That is the Path B limit check. A `429` may not appear, because each prompt waits on the model. The version it stores has the OpenAPI tool only. It does not attach the Part 2 MCP tool.

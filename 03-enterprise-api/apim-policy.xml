@@ -1,7 +1,14 @@
 <!--
   Path B. Apply this at the API level of the "producer-registry" API in API Management.
   Replace <tenant-id> and the audience if yours differs.
-  Not run yet. Check each element against the API Management policy reference before you rely on it.
+
+  The 2026-12-14 run in results.md showed two things about the gateway that was deployed.
+  A call with no token returned 401 and the message Unauthorized.
+  Each Path B Lookup carried a correlation id.
+
+  The five-per-minute limit is an inference. Prompts 7 and 8 of the burst failed after five Lookups, and no 429 was captured.
+
+  This file was not compared with the policy deployed in API Management.
 -->
 <policies>
   <inbound>

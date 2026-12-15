@@ -9,7 +9,7 @@ The local `ToolDiscovery` run and cases 2, 3a, 3b, 4, and 5 on 2026-11-13 are re
 - Model deployment: `gpt-5-nano` in project `shadow`.
 - Agent name: `failed-message-advisor`
 - Agent version: `2` in project `shadow`, created by `AdvisorWithMcp -- version`. Version `1` in that project has no MCP tool.
-- MCP server: local process at `http://localhost:5080/mcp`, reached by Foundry at `https://6ctrq1rd-5080.euw.devtunnels.ms/mcp`. Namespace `coco-test-gwc-sbn.servicebus.windows.net`, allowed queue `orders`.
+- MCP server: local process at `http://localhost:5080/mcp`, reached by Foundry at `https://6ctrq1rd-5080.euw.devtunnels.ms/mcp`. Namespace `sb-lab.servicebus.windows.net`, allowed queue `orders`.
 - Project connection: `deadletter`, category `RemoteTool`, auth type `None`, target `https://6ctrq1rd-5080.euw.devtunnels.ms/mcp`. Created 2026-11-13 by `azizikm@cronos.be`.
 - Out-of-scope mode for the direct call: `protocol-error`
 
@@ -264,7 +264,7 @@ Complete: Allowed (scratch-1-20261113140752)
 Receive (peek-lock, for dead-letter): Allowed (scratch-2-20261113140752, delivery count 1)
 Dead-letter: Allowed (scratch-2-20261113140752)
 Send: Denied
-System.UnauthorizedAccessException: Unauthorized access. 'Send' claim(s) are required to perform this operation. Resource: 'sb://coco-test-gwc-sbn.servicebus.windows.net/orders-scratch'. TrackingId:6c823bf24a684f3a872db2721d28c251_G5, SystemTracker:gateway10, Timestamp:2026-11-13T14:10:47
+System.UnauthorizedAccessException: Unauthorized access. 'Send' claim(s) are required to perform this operation. Resource: 'sb://sb-lab.servicebus.windows.net/orders-scratch'. TrackingId:6c823bf24a684f3a872db2721d28c251_G5, SystemTracker:gateway10, Timestamp:2026-11-13T14:10:47
 ```
 
 ## Role assignment

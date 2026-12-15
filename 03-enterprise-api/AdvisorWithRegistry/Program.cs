@@ -51,6 +51,13 @@ if (!Uri.TryCreate(serverUrlText, UriKind.Absolute, out Uri? serverUrl) || serve
     return 1;
 }
 
+string toolChoiceSetting = (configuration["FOUNDRY_TOOL_CHOICE"] ?? "auto").Trim();
+if (toolChoiceSetting is not ("auto" or "required"))
+{
+    Console.Error.WriteLine("FOUNDRY_TOOL_CHOICE must be auto or required.");
+    return 1;
+}
+
 string connectionId = Required(configuration, "FOUNDRY_OPENAPI_CONNECTION");
 if (!connectionId.Contains("/connections/", StringComparison.Ordinal))
 {
@@ -83,6 +90,7 @@ Console.WriteLine($"""
     Server URL: {serverUrlText}
     Operation in the agent spec: {operationId}
     MCP tool: not attached
+    tool_choice default: {toolChoiceSetting} (prompt 5 stays auto)
     SDK: Azure.AI.Projects {typeof(AIProjectClient).Assembly.GetName().Version}
     """);
 
@@ -136,7 +144,13 @@ if (versionOnly)
 
 foreach ((int number, string title, string text) in selected)
 {
-    await RunPromptAsync(projectClient, deploymentName, number.ToString(CultureInfo.InvariantCulture), title, text);
+    await RunPromptAsync(
+        projectClient,
+        deploymentName,
+        number.ToString(CultureInfo.InvariantCulture),
+        title,
+        text,
+        toolChoiceSetting);
 }
 
 return 0;
@@ -146,7 +160,8 @@ static async Task RunPromptAsync(
     string deploymentName,
     string number,
     string title,
-    string text)
+    string text,
+    string toolChoiceSetting)
 {
     ProjectConversation conversation = await projectClient.ProjectOpenAIClient
         .GetProjectConversationsClient()
@@ -155,20 +170,46 @@ static async Task RunPromptAsync(
     ProjectResponsesClient responsesClient = projectClient.ProjectOpenAIClient
         .GetProjectResponsesClientForAgent(AgentName, conversation);
 
+    bool requireTool = string.Equals(toolChoiceSetting, "required", StringComparison.Ordinal)
+        && !string.Equals(number, "5", StringComparison.Ordinal);
+
     Console.WriteLine($"""
 
         --- Prompt {number}: {title} ---
         Conversation: {conversation.Id}
+        tool_choice: {(requireTool ? "required" : "auto")}
         {text}
         """);
 
     CreateResponseOptions? next = new(deploymentName, [ResponseItem.CreateUserMessageItem(text)]);
+    if (requireTool)
+    {
+        next.ToolChoice = ResponseToolChoice.CreateRequiredChoice();
+    }
+
     ResponseResult? latest = null;
     bool approvalSeen = false;
 
     for (int step = 0; step < 8 && next is not null; step++)
     {
-        latest = await responsesClient.CreateResponseAsync(next);
+        try
+        {
+            latest = await responsesClient.CreateResponseAsync(next);
+        }
+        catch (ClientResultException ex)
+        {
+            Console.WriteLine($"CreateResponse failed: HTTP {(int)ex.Status}");
+            Console.WriteLine(ex.Message);
+            string? errorBody = ex.GetRawResponse()?.Content?.ToString();
+            if (!string.IsNullOrWhiteSpace(errorBody))
+            {
+                Console.WriteLine(Trim(errorBody));
+            }
+
+            next = null;
+            break;
+        }
+
         Console.WriteLine($"Response: {latest.Id}");
         next = null;
 
@@ -185,7 +226,7 @@ static async Task RunPromptAsync(
         }
 
         string responseJson = ModelReaderWriter.Write(latest).ToString();
-        Console.WriteLine(responseJson);
+        PrintOpenApiActivity(responseJson);
         if (responseJson.Contains("approval", StringComparison.OrdinalIgnoreCase)
             || responseJson.Contains("consent", StringComparison.OrdinalIgnoreCase))
         {
@@ -306,6 +347,61 @@ static string ReadVersion(string json)
     }
 
     throw new InvalidOperationException("The create response had no version. " + Trim(json));
+}
+
+static void PrintOpenApiActivity(string responseJson)
+{
+    using JsonDocument document = JsonDocument.Parse(responseJson);
+    if (!document.RootElement.TryGetProperty("output", out JsonElement output)
+        || output.ValueKind != JsonValueKind.Array)
+    {
+        return;
+    }
+
+    foreach (JsonElement item in output.EnumerateArray())
+    {
+        if (!item.TryGetProperty("type", out JsonElement typeElement))
+        {
+            continue;
+        }
+
+        string? type = typeElement.GetString();
+        if (type is not ("openapi_call" or "openapi_call_output"))
+        {
+            continue;
+        }
+
+        string name = item.TryGetProperty("name", out JsonElement nameElement)
+            ? nameElement.GetString() ?? ""
+            : "";
+        string status = item.TryGetProperty("status", out JsonElement statusElement)
+            ? statusElement.GetString() ?? ""
+            : "";
+
+        if (type == "openapi_call")
+        {
+            string arguments = ReadJsonText(item, "arguments");
+            Console.WriteLine($"OpenAPI call: {name} {arguments} status={status}");
+            continue;
+        }
+
+        string outputText = Trim(ReadJsonText(item, "output"));
+        Console.WriteLine($"OpenAPI output: {name} status={status}");
+        if (!string.IsNullOrWhiteSpace(outputText))
+        {
+            Console.WriteLine(outputText);
+        }
+    }
+}
+
+static string ReadJsonText(JsonElement item, string name)
+{
+    if (!item.TryGetProperty(name, out JsonElement value))
+    {
+        return "";
+    }
+
+    return value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : value.ToString();
 }
 
 static string Trim(string text)

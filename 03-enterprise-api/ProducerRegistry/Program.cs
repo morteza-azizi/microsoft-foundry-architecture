@@ -101,19 +101,38 @@ static void LogCaller(ILogger log, string operation, string queue, ClaimsPrincip
     string? appid = caller.FindFirstValue("appid")
         ?? caller.FindFirstValue("http://schemas.microsoft.com/identity/claims/appid");
     string? aud = caller.FindFirstValue("aud");
-    string roles = string.Join(',', caller.FindAll("roles").Select(claim => claim.Value));
+    ClaimsIdentity? identity = caller.Identities.FirstOrDefault(candidate => candidate.IsAuthenticated);
+    string roleClaimType = "(none)";
+    string roleClaimTypeValues = "(none)";
+    if (identity is not null)
+    {
+        roleClaimType = identity.RoleClaimType;
+        roleClaimTypeValues = JoinClaimValues(identity.FindAll(identity.RoleClaimType));
+    }
+
+    string claimTypesRole = JoinClaimValues(caller.FindAll(ClaimTypes.Role));
+    string roles = JoinClaimValues(caller.FindAll("roles"));
     string? correlationId = http.Request.Headers["x-correlation-id"].FirstOrDefault();
 
     log.LogInformation(
-        "{Operation} queue={Queue} oid={Oid} azp={Azp} appid={AppId} aud={Aud} roles={Roles} correlationId={CorrelationId}",
+        "{Operation} queue={Queue} oid={Oid} azp={Azp} appid={AppId} aud={Aud} roleClaimType={RoleClaimType} roleClaimTypeValues={RoleClaimTypeValues} claimTypesRole={ClaimTypesRole} roles={Roles} correlationId={CorrelationId}",
         operation,
         queue,
         oid ?? "(none)",
         azp ?? "(none)",
         appid ?? "(none)",
         aud ?? "(none)",
-        roles.Length == 0 ? "(none)" : roles,
+        roleClaimType,
+        roleClaimTypeValues,
+        claimTypesRole,
+        roles,
         string.IsNullOrWhiteSpace(correlationId) ? "(none)" : correlationId);
+}
+
+static string JoinClaimValues(IEnumerable<Claim> claims)
+{
+    string joined = string.Join(',', claims.Select(claim => claim.Value));
+    return joined.Length == 0 ? "(none)" : joined;
 }
 
 internal sealed record Producer(string Queue, string? OwningTeam, string? ContactAlias, string? EscalationPath);
