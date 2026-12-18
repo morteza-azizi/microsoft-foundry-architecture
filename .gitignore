@@ -13,3 +13,4 @@ appsettings.*.local.json
 secrets.json
 03-enterprise-api/apim-policy.local.xml
 03-enterprise-api/RUN.md
+04-rag/runs/
