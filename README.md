@@ -5,11 +5,11 @@ Small, reproducible experiments for articles about Microsoft Foundry and enterpr
 | Article | Folder |
 |---|---|
 | [Part 1. From first agent to production architecture](https://www.mortezaazizi.com/posts/microsoft-foundry-01-from-first-agent-to-production-architecture/) | [`01-agent-boundaries`](01-agent-boundaries/results.md) |
-| Part 2. Building an MCP server | [`02-mcp-server`](02-mcp-server/README.md) |
+| [Part 2. Building an MCP server](https://www.mortezaazizi.com/posts/microsoft-foundry-02-building-an-mcp-server/) | [`02-mcp-server`](02-mcp-server/README.md) |
 | Part 3. Connecting agents to enterprise APIs | [`03-enterprise-api`](03-enterprise-api/README.md) |
 | Part 4. RAG architecture and trade-offs | [`04-rag`](04-rag/README.md) |
 
-Each article is one folder. The program, the prompts, and the recorded replies live there. All three use the agent `failed-message-advisor`. Part 1 stores a version with instructions and no tools. Part 2 stores a later version with the same instructions and one MCP tool. Part 3 stores a later version with the same instructions and one OpenAPI tool, and no MCP tool. Part 4 stores later versions with four more lines of instructions and one Azure AI Search tool. Record the version number the run prints. Running Part 1 again stores another version with no tools.
+Each article is one folder. The program, the prompts, and the recorded replies live there. All four use the agent `failed-message-advisor`. Part 1 stores a version with instructions and no tools. Part 2 stores a later version with the same instructions and one MCP tool. Part 3 stores a later version with the same instructions and one OpenAPI tool, and no MCP tool. Part 4 stores later versions with four more lines of instructions and one Azure AI Search tool. Record the version number the run prints. Running Part 1 again stores another version with no tools.
 
 ## Part 1
 
@@ -17,7 +17,7 @@ The first experiment creates `failed-message-advisor` with instructions and no t
 
 This version has no tools and no connection to Azure Service Bus.
 
-[01-agent-boundaries/results.md](01-agent-boundaries/results.md) holds the responses from the 2026-10-18 run, unchanged. Agent version `1`, model deployment `techuni2026-chat`.
+[01-agent-boundaries/results.md](01-agent-boundaries/results.md) holds the responses from the 2026-10-18 run, unchanged. Agent version `1`. The chat deployment name is omitted.
 
 ### Run
 
