@@ -32,7 +32,7 @@ Ingestion builds two indexes from the same corpus:
 
 ## Azure resources
 
-Run `setup-azure.ps1` block by block. It creates an Azure AI Search service (Basic tier, semantic ranker on), a Foundry resource with a project, a chat model deployment, a `text-embedding-3-small` deployment, and these role assignments:
+Set the region and the chat model at the top of `setup-azure.ps1`. Resource names have defaults. Then run the script block by block. It creates a resource group, an Azure AI Search service (Basic tier, semantic ranker on), a Foundry resource with a project, a chat model deployment, a `text-embedding-3-small` deployment, and these role assignments:
 
 | Who | Role | On | Why |
 |---|---|---|---|

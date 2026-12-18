@@ -25,8 +25,8 @@ For the agent, the chunks column is the index record: what the index returns for
 - Chat model deployment (hand-built): `gpt-5-nano`
 - Chat model deployment (agent): `gpt-4.1-mini`
 - Embedding deployment: `text-embedding-3-small`
-- Search: Basic tier (`srch-foundry-rag-330`, West Europe), semantic ranker on, query type for agent tool: `vector_semantic_hybrid`, top 5
-- Foundry: `coco-test-gwc-foundry` / project `coco-test-gwc-shadow`, Search connection `srchfoundryrag330fzpfi8` (Project Managed Identity)
+- Search: Basic tier, West Europe, semantic ranker on, query type for agent tool: `vector_semantic_hybrid`, top 5. Service name omitted.
+- Foundry: resource name, project name, and Search connection name omitted. Search connection auth: Project Managed Identity.
 - Second run: first agent pass with `gpt-5-nano` did not invoke the tool. After switching to `gpt-4.1-mini` and fixing Search RBAC on the project (and agent) managed identity, the agent cases matched expectations. Hand-built replies were not re-run.
 
 ## Hand-built replies

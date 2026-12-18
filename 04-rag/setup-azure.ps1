@@ -1,22 +1,29 @@
 # Creates the Azure resources for Part 4 (RAG) with the Azure CLI.
 # Run step by step (select a block and press F8 in VS Code), not all at once: some steps take minutes,
-# and you want to see each one succeed. Needs: az CLI 2.70+, `az login`, Owner or User Access Administrator
+# and you want to see each one succeed. Needs: az CLI, `az login`, and Owner or User Access Administrator
 # on the resource group (for the role assignments).
+#
+# Resource names have defaults. Change them if you want. Fill in every <placeholder> in section 0.
+# Use the subscription already selected by `az login`, or run: az account set --subscription <subscription-id>
 
 # ── 0. Names ────────────────────────────────────────────────────────────────
-$sub      = "<subscription-id>"
 $rg       = "rg-foundry-rag"
-$location = "swedencentral"          # pick a region that has both models below
-$search   = "srch-foundry-rag-$((Get-Random -Maximum 9999))"
-$foundry  = "aif-foundry-rag-$((Get-Random -Maximum 9999))"
+$location = "<region>"                 # a region that has Search Basic, a chat model, and the embedding model
+$search   = "srch-foundry-rag-$((Get-Random -Maximum 9999))"   # globally unique, lower case
+$foundry  = "aif-foundry-rag-$((Get-Random -Maximum 9999))"   # globally unique; used as the custom domain
 $project  = "rag-demo"
 
-$chatModel        = "gpt-4.1-mini"     # any chat model available in your region works; set FOUNDRY_MODEL_DEPLOYMENT to match
-$chatModelVersion = "2025-04-14"
+$chatModel        = "<chat-model>"           # model name, also used as the deployment name
+$chatModelVersion = "<chat-model-version>"
 $embedModel       = "text-embedding-3-small"
 $embedVersion     = "1"
 
-az account set --subscription $sub
+$required = @{
+  location = $location; chatModel = $chatModel; chatModelVersion = $chatModelVersion
+}
+$missing = @($required.GetEnumerator() | Where-Object { $_.Value -like "<*>" } | ForEach-Object { $_.Key })
+if ($missing.Count -gt 0) { throw "Fill in section 0 first: $($missing -join ', ')" }
+
 $me = az ad signed-in-user show --query id -o tsv
 
 # ── 1. Resource group ──────────────────────────────────────────────────────
