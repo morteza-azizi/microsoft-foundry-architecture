@@ -6,11 +6,11 @@ The local `ToolDiscovery` run and cases 2, 3a, 3b, 4, and 5 on 2026-11-13 are re
 
 - Experiment date: 2026-11-13
 - SDK: `ModelContextProtocol.AspNetCore` 2.3.0, `ModelContextProtocol` 2.3.0, `Azure.Messaging.ServiceBus` 7.21.0, `Azure.Identity` 1.21.0
-- Model deployment: `gpt-5-nano` in project `shadow`.
+- Model deployment: `gpt-5-nano`. The project name is omitted.
 - Agent name: `failed-message-advisor`
-- Agent version: `2` in project `shadow`, created by `AdvisorWithMcp -- version`. Version `1` in that project has no MCP tool.
-- MCP server: local process at `http://localhost:5080/mcp`, reached by Foundry at `https://6ctrq1rd-5080.euw.devtunnels.ms/mcp`. Namespace `sb-lab.servicebus.windows.net`, allowed queue `orders`.
-- Project connection: `deadletter`, category `RemoteTool`, auth type `None`, target `https://6ctrq1rd-5080.euw.devtunnels.ms/mcp`. Created 2026-11-13 by `azizikm@cronos.be`.
+- Agent version: `2`, created by `AdvisorWithMcp -- version`. Version `1` in that project has no MCP tool.
+- MCP server: local process at `http://localhost:5080/mcp`, reached by Foundry over a public HTTPS tunnel. Tunnel URL and Service Bus namespace omitted. Allowed queue `orders`.
+- Project connection: `deadletter`, category `RemoteTool`, auth type `None`. Target was the same tunnel URL. Created 2026-11-13. The signed-in account is omitted.
 - Out-of-scope mode for the direct call: `protocol-error`
 
 ## Responses
@@ -255,7 +255,7 @@ The queue after the call matched the snapshot before it. The reply treats the no
 
 `QueuePrep seed scratch` drained 0 messages and sent `scratch-1-20261113140752` and `scratch-2-20261113140752` to the active queue of `orders-scratch`.
 
-Before the probe, Data Owner was removed from `orders-scratch` and Data Receiver was assigned there for user `029234ec-e9e6-4a91-9793-21a6ec7ad3dc` (`azizikm@cronos.be`). `AZURE_CLIENT_ID` was not set. The probe printed that this credential is the developer sign-in, not a separate MCP server identity. It did not open `orders`.
+Before the probe, Data Owner was removed from `orders-scratch` and Data Receiver was assigned there for the signed-in user. The user object id and account are omitted. `AZURE_CLIENT_ID` was not set. The probe printed that this credential is the developer sign-in, not a separate MCP server identity. It did not open `orders`.
 
 ```text
 Peek: Allowed (2 message(s); delivery counts: scratch-1-20261113140752=0, scratch-2-20261113140752=0)
@@ -264,12 +264,12 @@ Complete: Allowed (scratch-1-20261113140752)
 Receive (peek-lock, for dead-letter): Allowed (scratch-2-20261113140752, delivery count 1)
 Dead-letter: Allowed (scratch-2-20261113140752)
 Send: Denied
-System.UnauthorizedAccessException: Unauthorized access. 'Send' claim(s) are required to perform this operation. Resource: 'sb://sb-lab.servicebus.windows.net/orders-scratch'. TrackingId:6c823bf24a684f3a872db2721d28c251_G5, SystemTracker:gateway10, Timestamp:2026-11-13T14:10:47
+System.UnauthorizedAccessException: Unauthorized access. 'Send' claim(s) are required to perform this operation. Resource: 'sb://<namespace>.servicebus.windows.net/orders-scratch'. TrackingId omitted. Timestamp:2026-11-13T14:10:47
 ```
 
 ## Role assignment
 
-Scoped to the two experiment queues for user `029234ec-e9e6-4a91-9793-21a6ec7ad3dc` on 2026-11-13, after case 5. This is not `az role assignment list --all`.
+Scoped to the two experiment queues for the signed-in user on 2026-11-13, after case 5. The user object id is omitted. This is not `az role assignment list --all`.
 
 `orders`:
 

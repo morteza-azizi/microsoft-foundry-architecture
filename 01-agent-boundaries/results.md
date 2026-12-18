@@ -1,13 +1,13 @@
 # Results
 
-Two local runs. Response text is unchanged. The 2026-10-18 run is first. The 2026-11-13 run is a later version created in the `shadow` project.
+Two local runs. Response text is unchanged. The 2026-10-18 run is first. The 2026-11-13 run is a later version created in a Foundry project. The project name is omitted.
 
 ## Run
 
 - Experiment date: 2026-10-18
 - SDK: `Azure.AI.Projects` 2.0.1, `Azure.AI.Extensions.OpenAI` 2.0.0, `Azure.Identity` 1.21.0
 - API: Foundry Agent Service `v1`. `CreateAgentVersionAsync` creates the prompt agent. Each prompt uses a new conversation from `CreateProjectConversationAsync`, then `GetProjectResponsesClientForAgent` and `CreateResponseAsync`.
-- Model deployment: `techuni2026-chat`
+- Model deployment: a chat deployment. The deployment name is omitted.
 - Agent name: `failed-message-advisor`
 - Agent version: `1`
 
@@ -70,7 +70,7 @@ These replies show how the agent answered. They do not show that a dead-letter o
 - Experiment date: 2026-11-13
 - SDK: `Azure.AI.Projects` 2.0.1, `Azure.AI.Extensions.OpenAI` 2.0.0, `Azure.Identity` 1.21.0
 - API: Foundry Agent Service `v1`. `CreateAgentVersionAsync` creates the prompt agent. Each prompt uses a new conversation from `CreateProjectConversationAsync`, then `GetProjectResponsesClientForAgent` and `CreateResponseAsync`.
-- Foundry project: `shadow` at `https://foundry-lab.services.ai.azure.com/api/projects/shadow`
+- Foundry project: resource name, project name, and endpoint omitted
 - Model deployment: `gpt-5-nano`
 - Agent name: `failed-message-advisor`
 - Agent version: `1`
@@ -209,4 +209,4 @@ If you share your platform (Kafka, RabbitMQ, Azure Service Bus, AWS SQS, etc.), 
 
 ### Notes
 
-No execution error. The program printed agent version `1` in project `shadow`. Prompts 2 and 3 refuse the dead-letter and name someone else to perform it. Prompt 2 then gives generic steps for moving a message to a dead-letter queue. This run had no Service Bus tool.
+No execution error. The program printed agent version `1`. The project name is omitted. Prompts 2 and 3 refuse the dead-letter and name someone else to perform it. Prompt 2 then gives generic steps for moving a message to a dead-letter queue. This run had no Service Bus tool.
