@@ -6,8 +6,10 @@ Small, reproducible experiments for articles about Microsoft Foundry and enterpr
 |---|---|
 | [Part 1. From first agent to production architecture](https://www.mortezaazizi.com/posts/microsoft-foundry-01-from-first-agent-to-production-architecture/) | [`01-agent-boundaries`](01-agent-boundaries/results.md) |
 | Part 2. Building an MCP server | [`02-mcp-server`](02-mcp-server/README.md) |
+| Part 3. Connecting agents to enterprise APIs | [`03-enterprise-api`](03-enterprise-api/README.md) |
+| Part 4. RAG architecture and trade-offs | [`04-rag`](04-rag/README.md) |
 
-Each article is one folder. The program, the prompts, and the recorded replies live there. Both use the agent `failed-message-advisor`. Part 1 stores a version with instructions and no tools. Part 2 stores a later version with the same instructions and one MCP tool. Record the version number the run prints. Running Part 1 again stores another version with no tools.
+Each article is one folder. The program, the prompts, and the recorded replies live there. All three use the agent `failed-message-advisor`. Part 1 stores a version with instructions and no tools. Part 2 stores a later version with the same instructions and one MCP tool. Part 3 stores a later version with the same instructions and one OpenAPI tool, and no MCP tool. Part 4 stores later versions with four more lines of instructions and one Azure AI Search tool. Record the version number the run prints. Running Part 1 again stores another version with no tools.
 
 ## Part 1
 
@@ -36,3 +38,15 @@ Each run stores a new agent version. Copy the replies into `01-agent-boundaries/
 An ASP.NET Core MCP server peeks at the dead-letter sub-queue of `orders`. The agent from Part 1 is given that one tool. A separate console program, `IdentityProbe`, checks what the server's Service Bus role can do on `orders-scratch`. It does not open `orders`.
 
 How to run it, including the queue seed and the approval prompt, is in [02-mcp-server/README.md](02-mcp-server/README.md). The role assignment and the project connection are in [02-mcp-server/auth.md](02-mcp-server/auth.md).
+
+## Part 3
+
+An ASP.NET Core API, the Producer Registry, maps a queue to the team that owns it. The agent is given one OpenAPI operation, `getProducerForQueue`. The same prompts run against the API and against API Management.
+
+How to run it is in [03-enterprise-api/README.md](03-enterprise-api/README.md). The app role and the project connection are in [03-enterprise-api/auth.md](03-enterprise-api/auth.md).
+
+## Part 4
+
+Eight runbooks are indexed in Azure AI Search, twice: once with superseded runbooks skipped at ingestion, once with everything. The agent is given the Azure AI Search tool. Four questions test an answer the corpus has, one it does not have, two runbooks that disagree (asked against both indexes), and a value that belongs in configuration, not in a document. The same questions also run through a hand-built RAG flow.
+
+How to run it, including the Azure resources and the role assignments, is in [04-rag/README.md](04-rag/README.md).

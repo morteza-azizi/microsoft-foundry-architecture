@@ -1,0 +1,44 @@
+<!--
+  Path B. Apply this at the API level of the "producer-registry" API in API Management.
+  Replace <tenant-id> and the audience if yours differs.
+
+  The 2026-12-14 run in results.md showed two things about the gateway that was deployed.
+  A call with no token returned 401 and the message Unauthorized.
+  Each Path B Lookup carried a correlation id.
+
+  The five-per-minute limit is an inference. Prompts 7 and 8 of the burst failed after five Lookups, and no 429 was captured.
+
+  This file was not compared with the policy deployed in API Management.
+-->
+<policies>
+  <inbound>
+    <base />
+    <!-- Reject a token that is not for this API, or that does not carry the Read role. -->
+    <validate-azure-ad-token tenant-id="<tenant-id>" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized.">
+      <audiences>
+        <audience>api://producer-registry</audience>
+      </audiences>
+      <required-claims>
+        <claim name="roles" match="any">
+          <value>ProducerRegistry.Read</value>
+        </claim>
+      </required-claims>
+    </validate-azure-ad-token>
+    <!-- Per caller limit. The key is the caller's object id from the token. -->
+    <rate-limit-by-key calls="5" renewal-period="60"
+      counter-key="@(context.Request.Headers.GetValueOrDefault("Authorization","").AsJwt()?.Claims.GetValueOrDefault("oid", "anonymous"))" />
+    <!-- Give every request a correlation id if the caller did not send one. -->
+    <set-header name="x-correlation-id" exists-action="skip">
+      <value>@(Guid.NewGuid().ToString())</value>
+    </set-header>
+  </inbound>
+  <backend>
+    <base />
+  </backend>
+  <outbound>
+    <base />
+  </outbound>
+  <on-error>
+    <base />
+  </on-error>
+</policies>

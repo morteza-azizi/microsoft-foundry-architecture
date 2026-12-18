@@ -9,4 +9,13 @@
     <Project Path="02-mcp-server/QueuePrep/QueuePrep.csproj" />
     <Project Path="02-mcp-server/ToolDiscovery/ToolDiscovery.csproj" />
   </Folder>
+  <Folder Name="/03-enterprise-api/">
+    <Project Path="03-enterprise-api/AdvisorWithRegistry/AdvisorWithRegistry.csproj" />
+    <Project Path="03-enterprise-api/ProducerRegistry/ProducerRegistry.csproj" />
+  </Folder>
+  <Folder Name="/04-rag/">
+    <Project Path="04-rag/AdvisorWithSearch/AdvisorWithSearch.csproj" />
+    <Project Path="04-rag/RagByHand/RagByHand.csproj" />
+    <Project Path="04-rag/RunbookRag/RunbookRag.csproj" />
+  </Folder>
 </Solution>
