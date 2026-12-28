@@ -8,8 +8,9 @@ Small, reproducible experiments for articles about Microsoft Foundry and enterpr
 | [Part 2. Building an MCP server](https://www.mortezaazizi.com/posts/microsoft-foundry-02-building-an-mcp-server/) | [`02-mcp-server`](02-mcp-server/README.md) |
 | Part 3. Connecting agents to enterprise APIs | [`03-enterprise-api`](03-enterprise-api/README.md) |
 | Part 4. RAG architecture and trade-offs | [`04-rag`](04-rag/README.md) |
+| Part 6. AI Gateway | [`06-ai-gateway`](06-ai-gateway/README.md) |
 
-Each article is one folder. The program, the prompts, and the recorded replies live there. All four use the agent `failed-message-advisor`. Part 1 stores a version with instructions and no tools. Part 2 stores a later version with the same instructions and one MCP tool. Part 3 stores a later version with the same instructions and one OpenAPI tool, and no MCP tool. Part 4 stores later versions with four more lines of instructions and one Azure AI Search tool. Record the version number the run prints. Running Part 1 again stores another version with no tools.
+Each article is one folder. The program, the prompts, and the recorded replies live there. Parts 1 to 4 use the agent `failed-message-advisor`. Part 1 stores a version with instructions and no tools. Part 2 stores a later version with the same instructions and one MCP tool. Part 3 stores a later version with the same instructions and one OpenAPI tool, and no MCP tool. Part 4 stores later versions with four more lines of instructions and one Azure AI Search tool. Record the version number the run prints. Running Part 1 again stores another version with no tools.
 
 ## Part 1
 
@@ -50,3 +51,9 @@ How to run it is in [03-enterprise-api/README.md](03-enterprise-api/README.md). 
 Eight runbooks are indexed in Azure AI Search, twice: once with superseded runbooks skipped at ingestion, once with everything. The agent is given the Azure AI Search tool. Four questions test an answer the corpus has, one it does not have, two runbooks that disagree (asked against both indexes), and a value that belongs in configuration, not in a document. The same questions also run through a hand-built RAG flow.
 
 How to run it, including the Azure resources and the role assignments, is in [04-rag/README.md](04-rag/README.md).
+
+## Part 6
+
+Two projects share one Foundry resource. Raw HTTP calls hit the Responses API so a `429` is visible. Four cases check a burst, a spent quota, MCP tools, and the Part 3 OpenAPI tool.
+
+How to run it is in [06-ai-gateway/README.md](06-ai-gateway/README.md). Nothing in this part has been run yet.

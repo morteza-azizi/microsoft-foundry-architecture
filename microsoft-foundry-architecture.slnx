@@ -18,4 +18,7 @@
     <Project Path="04-rag/RagByHand/RagByHand.csproj" />
     <Project Path="04-rag/RunbookRag/RunbookRag.csproj" />
   </Folder>
+  <Folder Name="/06-ai-gateway/">
+    <Project Path="06-ai-gateway/GatewayRun/GatewayRun.csproj" />
+  </Folder>
 </Solution>
