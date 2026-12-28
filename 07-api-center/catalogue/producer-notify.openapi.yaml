@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: Producer Notify
+  version: "0"
+  description: >
+    Design-stage entry. Not built. Registered so the plan is visible.
+    The Part 3 API has a notify route. That route is not this catalogue entry.
+servers:
+  - url: https://<host>
+paths:
+  /producers/{queue}/notifications:
+    post:
+      operationId: notifyProducer
+      summary: Notify the producer of one queue. Not implemented.
+      parameters:
+        - name: queue
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "501":
+          description: This API is not built.

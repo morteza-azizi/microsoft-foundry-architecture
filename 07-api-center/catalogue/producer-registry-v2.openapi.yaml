@@ -1,0 +1,41 @@
+openapi: 3.0.3
+info:
+  title: Producer Registry
+  version: "2"
+  description: >
+    Current contract from Part 3. The agent view has one operation,
+    getProducerForQueue. The list and notify operations stay off the agent spec.
+servers:
+  - url: https://<host>
+paths:
+  /producers/{queue}:
+    get:
+      operationId: getProducerForQueue
+      summary: Returns the team that owns the messages on one queue.
+      parameters:
+        - name: queue
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The owning team. A field is null when the registry has no value for it.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [queue, owningTeam, contactAlias]
+                properties:
+                  queue:
+                    type: string
+                  owningTeam:
+                    type: string
+                    nullable: true
+                  contactAlias:
+                    type: string
+                    nullable: true
+        "404":
+          description: No producer is registered for this queue.
+        "503":
+          description: The registry is not available. The Retry-After header gives a delay in seconds.

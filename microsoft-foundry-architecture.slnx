@@ -18,4 +18,8 @@
     <Project Path="04-rag/RagByHand/RagByHand.csproj" />
     <Project Path="04-rag/RunbookRag/RunbookRag.csproj" />
   </Folder>
+  <Folder Name="/07-api-center/">
+    <Project Path="07-api-center/RegistrySearch/RegistrySearch.csproj" />
+    <Project Path="07-api-center/DiscoveryAgent/DiscoveryAgent.csproj" />
+  </Folder>
 </Solution>
